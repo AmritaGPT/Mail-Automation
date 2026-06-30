@@ -1,0 +1,23 @@
+# API keys, passwords, and sensitive settings
+.env
+
+# Session tokens and local state databases
+token_cache.json
+processed_emails.json
+
+# Python builds and environments
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+.env/
+
+# Locally downloaded PDF files
+extracted_pdfs/
+*.pdf
+
+# OS generated files
+.DS_Store
+Thumbs.db

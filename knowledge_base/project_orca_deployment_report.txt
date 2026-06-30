@@ -1,0 +1,82 @@
+Project Orca: Campus Map Service Deployment & Infrastructure Operations Report
+
+Executive Summary
+This report documents the deployment of the Amrita Chennai Campus Map Service (an MCP server & FastAPI REST API) to the remote target host hirthikbalaji@lab.
+
+Deployment Status: ACTIVE / RUNNING
+Target Machine: hirthikbalaji@lab
+Deployment Directory: /home/hirthikbalaji/project-orca-map
+Port: 8020
+Date: June 30, 2026
+
+1. System Specifications & Environment
+The deployment target was prepared with a dedicated directory structure and Python environment:
+Host Machine: lab (managed via SSH connection at hirthikbalaji@lab)
+Python Runtime: Python 3.10.12
+Package Manager: pip 26.1.2
+Isolated Environment: Virtual Environment (venv) at /home/hirthikbalaji/project-orca-map/venv
+
+Core Dependencies Installed
+The following python libraries were installed to support the FastMCP server:
+Library Name	Version	Description
+fastapi	0.138.2	Web API Framework
+uvicorn	0.49.0	High-performance ASGI Web Server
+mcp	1.28.1	Model Context Protocol SDK
+pydantic	2.13.4	Data Validation & Settings management
+
+2. Assets & Repository Files
+The code assets and JSON dataset were transferred successfully:
+1. mcp_clg_map.py: Python script implementing the FastMCP server, exposing 16 campus search & routing tools, and auto-generating the OpenAPI REST endpoint.
+2. amrita_chennai_campus_map.json: Geolocation markers, campus zone coordinates, and descriptive metadata.
+
+3. Systemd Service Integration
+The map service was registered as a user-level Systemd unit to guarantee persistency, automatic restart on failures, and standard logging.
+
+3.1 Service Unit File
+Located at ~/.config/systemd/user/project-orca-map.service:
+[Unit]
+Description=Project Orca Map Service
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/hirthikbalaji/project-orca-map
+ExecStart=/home/hirthikbalaji/project-orca-map/venv/bin/python mcp_clg_map.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+
+3.2 Service Lifecycle Management
+To control the service lifecycle on the remote host (no sudo required):
+Check Service Status: systemctl --user status project-orca-map.service
+Restart Service: systemctl --user restart project-orca-map.service
+View Logs in Real-time: journalctl --user -u project-orca-map.service -f
+Start Service: systemctl --user start project-orca-map.service
+Stop Service: systemctl --user stop project-orca-map.service
+
+4. Integration Verification & Testing
+Verification checks confirmed that the service successfully bound to the interface and is processing incoming queries.
+
+4.1 Process Check
+Checking for listening processes on port 8020:
+COMMAND	PID	USER	FD	TYPE	DEVICE	SIZE/OFF	NODE	NAME
+python	2123814	hirthikbalaji	6u	IPv4	14939028	0t0	TCP	*:8020 (LISTEN)
+
+4.2 API Payload Response
+A test query to the /campus/info endpoint returned the correct dataset representation:
+{
+  "name": "Amrita Vishwa Vidyapeetham — Chennai Campus",
+  "address": "337/1A, Vengal Village, Thiruvallur Taluk & District, Tamil Nadu — 6 01103",
+  "coordinates": {
+    "latitude": 13.2629694,
+    "longitude": 80.0274183
+  },
+  "source": "Hand-drawn map"
+}
+
+5. Recommendations for Production
+To optimize remote server performance, we recommend:
+1. Enable Linger: Run loginctl enable-linger hirthikbalaji on the remote host so that the service persists even when your SSH session is closed.
+2. Reverse Proxy: Set up Nginx or Caddy if external TLS/SSL or subdomain routing is required.
